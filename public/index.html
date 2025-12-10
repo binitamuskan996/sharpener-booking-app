@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Booking Appointment App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 40px;
+    }
+    input {
+      margin: 5px;
+      padding: 8px;
+    }
+    button {
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    li {
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Booking Appointment App</h2>
+
+  <form id="form">
+    <input type="text" id="name" placeholder="Name" required>
+    <input type="text" id="phone" placeholder="Phone" required>
+    <input type="email" id="email" placeholder="Email" required>
+    <button type="submit">Save</button>
+  </form>
+
+  <ul id="list"></ul>
+
+  <script>
+    const form = document.getElementById('form');
+    const list = document.getElementById('list');
+
+    const nameInput = document.getElementById('name');
+    const phoneInput = document.getElementById('phone');
+    const emailInput = document.getElementById('email');
+
+    let editId = null;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const user = {
+        name: nameInput.value,
+        phone: phoneInput.value,
+        email: emailInput.value
+      };
+
+      if (editId) {
+        await fetch(`http://localhost:3000/user/update/${editId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(user)
+        });
+        editId = null;
+      } else {
+        await fetch('http://localhost:3000/user/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(user)
+        });
+      }
+
+      form.reset();
+      loadUsers();
+    });
+
+    async function loadUsers() {
+      list.innerHTML = '';
+      const res = await fetch('http://localhost:3000/user/get');
+      const users = await res.json();
+
+      users.forEach(u => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <strong>${u.name}</strong> - ${u.email} (${u.phone})
+          <button onclick="editUser(${u.id}, '${u.name}', '${u.phone}', '${u.email}')">Edit</button>
+          <button onclick="deleteUser(${u.id})">Delete</button>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    function editUser(id, name, phone, email) {
+      nameInput.value = name;
+      phoneInput.value = phone;
+      emailInput.value = email;
+      editId = id;
+    }
+
+    async function deleteUser(id) {
+      await fetch(`http://localhost:3000/user/delete/${id}`, {
+        method: 'DELETE'
+      });
+      loadUsers();
+    }
+
+    loadUsers();
+  </script>
+
+</body>
+</html>
